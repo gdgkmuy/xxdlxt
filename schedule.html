@@ -1,0 +1,502 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学校智能打铃系统 - 作息管理</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36D399',
+                        warning: '#FBBD23',
+                        danger: '#F87272',
+                        neutral: '#64748B'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-shadow {
+                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fa fa-bell text-primary text-2xl mr-2"></i>
+                    <span class="font-bold text-xl text-gray-800">智能打铃系统</span>
+                </div>
+                <div class="flex items-center space-x-1">
+                    <a href="index.html" class="px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-primary hover:bg-gray-100 transition">首页</a>
+                    <a href="schedule.html" class="px-3 py-2 rounded-md text-sm font-medium text-primary border-b-2 border-primary">作息管理</a>
+                    <a href="sounds.html" class="px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-primary hover:bg-gray-100 transition">铃声管理</a>
+                    <a href="settings.html" class="px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-primary hover:bg-gray-100 transition">系统设置</a>
+                    <a href="history.html" class="px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-primary hover:bg-gray-100 transition">历史记录</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- 状态提示 -->
+        <div id="statusAlert" class="hidden mb-4 p-4 rounded-lg">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <i class="fa fa-info-circle" id="statusIcon"></i>
+                </div>
+                <div class="ml-3">
+                    <p class="text-sm" id="statusText"></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl card-shadow p-6">
+            <!-- 计划切换标签 -->
+            <div class="border-b border-gray-200 mb-6">
+                <ul class="flex flex-wrap -mb-px" id="planTabs">
+                    <li class="mr-2">
+                        <button onclick="switchPlan('daily')" class="plan-tab inline-block py-4 px-4 text-sm font-medium text-center border-b-2 border-transparent rounded-t-lg hover:text-gray-600 hover:border-gray-300" data-plan="daily">日常作息</button>
+                    </li>
+                    <li class="mr-2">
+                        <button onclick="switchPlan('exam')" class="plan-tab inline-block py-4 px-4 text-sm font-medium text-center border-b-2 border-transparent rounded-t-lg hover:text-gray-600 hover:border-gray-300" data-plan="exam">考试作息</button>
+                    </li>
+                    <li class="mr-2">
+                        <button onclick="switchPlan('winter')" class="plan-tab inline-block py-4 px-4 text-sm font-medium text-center border-b-2 border-transparent rounded-t-lg hover:text-gray-600 hover:border-gray-300" data-plan="winter">冬季作息</button>
+                    </li>
+                    <li class="mr-2">
+                        <button onclick="switchPlan('summer')" class="plan-tab inline-block py-4 px-4 text-sm font-medium text-center border-b-2 border-transparent rounded-t-lg hover:text-gray-600 hover:border-gray-300" data-plan="summer">夏季作息</button>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-medium text-gray-800 flex items-center">
+                    <i class="fa fa-list-alt text-primary mr-2"></i>
+                    <span id="planTitle">日常作息时段列表</span>
+                </h3>
+                <button onclick="openAddModal()" class="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg transition flex items-center">
+                    <i class="fa fa-plus mr-2"></i>
+                    添加时段
+                </button>
+            </div>
+
+            <!-- 作息列表 -->
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">时间</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">名称</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">铃声</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">生效星期</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">状态</th>
+                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200" id="scheduleTable">
+                        <!-- 动态生成 -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-6 flex justify-end space-x-3">
+                <button onclick="applyPlan()" class="bg-secondary hover:bg-secondary/90 text-white px-4 py-2 rounded-lg transition">
+                    <i class="fa fa-check mr-1"></i> 应用此计划到首页
+                </button>
+                <button onclick="exportConfig()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg transition">
+                    <i class="fa fa-download mr-1"></i> 导出配置
+                </button>
+                <button onclick="importConfig()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg transition">
+                    <i class="fa fa-upload mr-1"></i> 导入配置
+                    <input type="file" id="importFile" class="hidden" accept=".json" onchange="handleImport(event)">
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- 添加/编辑模态框 -->
+    <div id="editModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-6 w-full max-w-md mx-4">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-medium text-gray-800" id="modalTitle">添加新时段</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <form id="editForm">
+                <input type="hidden" id="editIndex">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">时间</label>
+                        <input type="time" step="1" id="inputTime" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">时段名称</label>
+                        <input type="text" id="inputName" placeholder="例如：上课铃" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">铃声</label>
+                        <select id="inputSound" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary">
+                            <!-- 动态生成 -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">生效星期</label>
+                        <div class="grid grid-cols-7 gap-2">
+                            <label class="flex flex-col items-center">
+                                <input type="checkbox" value="1" class="day-checkbox">
+                                <span class="text-xs mt-1">一</span>
+                            </label>
+                            <label class="flex flex-col items-center">
+                                <input type="checkbox" value="2" class="day-checkbox">
+                                <span class="text-xs mt-1">二</span>
+                            </label>
+                            <label class="flex flex-col items-center">
+                                <input type="checkbox" value="3" class="day-checkbox">
+                                <span class="text-xs mt-1">三</span>
+                            </label>
+                            <label class="flex flex-col items-center">
+                                <input type="checkbox" value="4" class="day-checkbox">
+                                <span class="text-xs mt-1">四</span>
+                            </label>
+                            <label class="flex flex-col items-center">
+                                <input type="checkbox" value="5" class="day-checkbox">
+                                <span class="text-xs mt-1">五</span>
+                            </label>
+                            <label class="flex flex-col items-center">
+                                <input type="checkbox" value="6" class="day-checkbox">
+                                <span class="text-xs mt-1">六</span>
+                            </label>
+                            <label class="flex flex-col items-center">
+                                <input type="checkbox" value="7" class="day-checkbox">
+                                <span class="text-xs mt-1">日</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="flex items-center">
+                            <input type="checkbox" id="inputEnabled" checked class="w-4 h-4 text-primary focus:ring-primary border-gray-300 rounded">
+                            <span class="ml-2 text-sm text-gray-700">启用该时段</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="mt-6 flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition">取消</button>
+                    <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition">保存</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let config = null;
+        let sounds = {};
+        let currentPlan = 'daily';
+        let worker = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadConfig();
+            loadSounds();
+            initForm();
+            switchPlan(config.currentPlan || 'daily');
+        });
+
+        function loadConfig() {
+            const savedConfig = localStorage.getItem('bellSystemConfig');
+            if (savedConfig) {
+                config = JSON.parse(savedConfig);
+            }
+        }
+
+        function loadSounds() {
+            const savedSounds = localStorage.getItem('bellSystemSounds');
+            if (savedSounds) {
+                sounds = JSON.parse(savedSounds);
+                // 填充铃声选择框
+                const select = document.getElementById('inputSound');
+                for (let key in sounds) {
+                    const option = document.createElement('option');
+                    option.value = key;
+                    option.textContent = sounds[key].name;
+                    select.appendChild(option);
+                }
+            }
+        }
+
+        function initForm() {
+            document.getElementById('editForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveItem();
+            });
+
+            // 点击导入按钮触发文件选择
+            document.querySelector('button[onclick="importConfig()"]').addEventListener('click', function() {
+                document.getElementById('importFile').click();
+            });
+        }
+
+        function switchPlan(planKey) {
+            currentPlan = planKey;
+            
+            // 更新标签状态
+            document.querySelectorAll('.plan-tab').forEach(tab => {
+                if (tab.dataset.plan === planKey) {
+                    tab.classList.add('text-primary', 'border-primary');
+                    tab.classList.remove('text-gray-600', 'border-transparent');
+                } else {
+                    tab.classList.remove('text-primary', 'border-primary');
+                    tab.classList.add('text-gray-600', 'border-transparent');
+                }
+            });
+
+            // 更新标题
+            document.getElementById('planTitle').textContent = config.plans[planKey].name + '时段列表';
+
+            // 加载列表
+            loadScheduleTable();
+        }
+
+        function loadScheduleTable() {
+            const plan = config.plans[currentPlan];
+            const schedule = plan.schedule;
+            
+            // 排序
+            schedule.sort((a, b) => a.time.localeCompare(b.time));
+
+            const tbody = document.getElementById('scheduleTable');
+            tbody.innerHTML = '';
+
+            for (let i = 0; i < schedule.length; i++) {
+                const item = schedule[i];
+                const sound = sounds[item.sound] || { name: '未知' };
+                const dayNames = {1:'一',2:'二',3:'三',4:'四',5:'五',6:'六',7:'日'};
+                const dayText = item.days.map(d => dayNames[d]).join(', ');
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${item.time}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${item.name}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${sound.name}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">周${dayText}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        ${item.enabled ? 
+                            '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">已启用</span>' : 
+                            '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">已禁用</span>'
+                        }
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                        <button onclick="editItem(${i})" class="text-primary hover:text-primary/80 mr-3">
+                            <i class="fa fa-pencil"></i> 编辑
+                        </button>
+                        <button onclick="deleteItem(${i})" class="text-danger hover:text-danger/80">
+                            <i class="fa fa-trash"></i> 删除
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        function openAddModal() {
+            document.getElementById('modalTitle').textContent = '添加新时段';
+            document.getElementById('editIndex').value = '';
+            document.getElementById('editForm').reset();
+            
+            // 默认选中周一到周五
+            document.querySelectorAll('.day-checkbox').forEach(cb => {
+                const val = parseInt(cb.value);
+                cb.checked = val >=1 && val <=5;
+            });
+            document.getElementById('inputEnabled').checked = true;
+
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+
+        function editItem(index) {
+            const item = config.plans[currentPlan].schedule[index];
+            
+            document.getElementById('modalTitle').textContent = '编辑时段';
+            document.getElementById('editIndex').value = index;
+            document.getElementById('inputTime').value = item.time;
+            document.getElementById('inputName').value = item.name;
+            document.getElementById('inputSound').value = item.sound;
+            document.getElementById('inputEnabled').checked = item.enabled;
+
+            // 选中星期
+            document.querySelectorAll('.day-checkbox').forEach(cb => {
+                cb.checked = item.days.includes(parseInt(cb.value));
+            });
+
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('editModal').classList.add('hidden');
+        }
+
+        function saveItem() {
+            const time = document.getElementById('inputTime').value;
+            const name = document.getElementById('inputName').value;
+            const sound = document.getElementById('inputSound').value;
+            const enabled = document.getElementById('inputEnabled').checked;
+            
+            // 获取选中的星期
+            const days = [];
+            document.querySelectorAll('.day-checkbox:checked').forEach(cb => {
+                days.push(parseInt(cb.value));
+            });
+
+            if (days.length === 0) {
+                showStatus('请至少选择一个生效星期', 'warning');
+                return;
+            }
+
+            const item = {
+                time: time + ':00', // 补全秒
+                name: name,
+                sound: sound,
+                days: days,
+                enabled: enabled
+            };
+
+            const index = document.getElementById('editIndex').value;
+            if (index) {
+                // 编辑
+                config.plans[currentPlan].schedule[index] = item;
+                showStatus('时段已更新', 'success');
+            } else {
+                // 添加
+                config.plans[currentPlan].schedule.push(item);
+                showStatus('新时段已添加', 'success');
+            }
+
+            saveConfig();
+            loadScheduleTable();
+            closeModal();
+        }
+
+        function deleteItem(index) {
+            if (confirm('确定要删除这个时段吗？')) {
+                config.plans[currentPlan].schedule.splice(index, 1);
+                saveConfig();
+                loadScheduleTable();
+                showStatus('时段已删除', 'success');
+            }
+        }
+
+        function applyPlan() {
+            // 更新当前计划
+            config.currentPlan = currentPlan;
+            saveConfig();
+            
+            // 更新Worker
+            if (window.Worker) {
+                // 通知主页面的Worker更新，这里刷新后会自动加载
+                showStatus(`已应用${config.plans[currentPlan].name}，刷新首页即可生效`, 'success');
+            } else {
+                showStatus(`已应用${config.plans[currentPlan].name}`, 'success');
+            }
+        }
+
+        function exportConfig() {
+            const dataStr = JSON.stringify(config, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(dataBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `bell_system_config_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showStatus('配置已导出', 'success');
+        }
+
+        function importConfig() {
+            // 由文件输入触发
+        }
+
+        function handleImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (imported.plans) {
+                        config = imported;
+                        saveConfig();
+                        loadScheduleTable();
+                        showStatus('配置已导入成功', 'success');
+                    } else {
+                        showStatus('无效的配置文件', 'danger');
+                    }
+                } catch (err) {
+                    showStatus('导入失败：' + err.message, 'danger');
+                }
+            };
+            reader.readAsText(file);
+            // 重置文件输入
+            event.target.value = '';
+        }
+
+        function saveConfig() {
+            localStorage.setItem('bellSystemConfig', JSON.stringify(config));
+        }
+
+        function showStatus(text, type) {
+            const alert = document.getElementById('statusAlert');
+            const textEl = document.getElementById('statusText');
+            const icon = document.getElementById('statusIcon');
+            
+            textEl.textContent = text;
+            alert.classList.remove('hidden', 'bg-blue-50', 'border-blue-200', 'text-blue-700', 
+                                            'bg-green-50', 'border-green-200', 'text-green-700',
+                                            'bg-yellow-50', 'border-yellow-200', 'text-yellow-700',
+                                            'bg-red-50', 'border-red-200', 'text-red-700');
+            
+            let iconClass = 'fa-info-circle';
+            if (type === 'info') {
+                alert.classList.add('bg-blue-50', 'border-blue-200');
+                textEl.classList.add('text-blue-700');
+            } else if (type === 'success') {
+                alert.classList.add('bg-green-50', 'border-green-200');
+                textEl.classList.add('text-green-700');
+                iconClass = 'fa-check-circle';
+            } else if (type === 'warning') {
+                alert.classList.add('bg-yellow-50', 'border-yellow-200');
+                textEl.classList.add('text-yellow-700');
+                iconClass = 'fa-exclamation-circle';
+            } else if (type === 'danger') {
+                alert.classList.add('bg-red-50', 'border-red-200');
+                textEl.classList.add('text-red-700');
+                iconClass = 'fa-exclamation-triangle';
+            }
+            icon.className = `fa ${iconClass}`;
+            
+            setTimeout(() => {
+                alert.classList.add('hidden');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

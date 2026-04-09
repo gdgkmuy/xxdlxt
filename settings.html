@@ -1,0 +1,484 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学校智能打铃系统 - 系统设置</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36D399',
+                        warning: '#FBBD23',
+                        danger: '#F87272',
+                        neutral: '#64748B'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-shadow {
+                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fa fa-bell text-primary text-2xl mr-2"></i>
+                    <span class="font-bold text-xl text-gray-800">智能打铃系统</span>
+                </div>
+                <div class="flex items-center space-x-1">
+                    <a href="index.html" class="px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-primary hover:bg-gray-100 transition">首页</a>
+                    <a href="schedule.html" class="px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-primary hover:bg-gray-100 transition">作息管理</a>
+                    <a href="sounds.html" class="px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-primary hover:bg-gray-100 transition">铃声管理</a>
+                    <a href="settings.html" class="px-3 py-2 rounded-md text-sm font-medium text-primary border-b-2 border-primary">系统设置</a>
+                    <a href="history.html" class="px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-primary hover:bg-gray-100 transition">历史记录</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- 状态提示 -->
+        <div id="statusAlert" class="hidden mb-4 p-4 rounded-lg">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <i class="fa fa-info-circle" id="statusIcon"></i>
+                </div>
+                <div class="ml-3">
+                    <p class="text-sm" id="statusText"></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- 基本设置 -->
+            <div class="bg-white rounded-xl card-shadow p-6">
+                <h3 class="text-lg font-medium text-gray-800 mb-4 flex items-center">
+                    <i class="fa fa-cog text-primary mr-2"></i>
+                    基本设置
+                </h3>
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between py-3 border-b border-gray-100">
+                        <div>
+                            <div class="font-medium text-gray-800">默认开启自动打铃</div>
+                            <div class="text-sm text-gray-500">打开系统时自动启动自动打铃功能</div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="settingAutoBell" class="sr-only peer">
+                            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                        </label>
+                    </div>
+                    <div class="flex items-center justify-between py-3 border-b border-gray-100">
+                        <div>
+                            <div class="font-medium text-gray-800">浏览器通知</div>
+                            <div class="text-sm text-gray-500">打铃时弹出桌面通知，即使最小化浏览器</div>
+                        </div>
+                        <button onclick="requestNotificationPermission()" class="px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm transition" id="notificationBtn">
+                            开启通知
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between py-3 border-b border-gray-100">
+                        <div>
+                            <div class="font-medium text-gray-800">自动同步网络时间</div>
+                            <div class="text-sm text-gray-500">自动校准系统时间，避免本地时间不准</div>
+                        </div>
+                        <label class="relative inline-flex items-center cursor-pointer">
+                            <input type="checkbox" id="settingSyncTime" class="sr-only peer">
+                            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                        </label>
+                    </div>
+                    <div class="flex items-center justify-between py-3">
+                        <div>
+                            <div class="font-medium text-gray-800">最后同步时间</div>
+                            <div class="text-sm text-gray-500" id="lastSyncTime">从未同步</div>
+                        </div>
+                        <button onclick="syncTime()" class="px-3 py-1 bg-primary/10 hover:bg-primary/20 text-primary rounded-lg text-sm transition">
+                            立即同步
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 假期设置 -->
+            <div class="bg-white rounded-xl card-shadow p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-medium text-gray-800 flex items-center">
+                        <i class="fa fa-calendar text-primary mr-2"></i>
+                        假期设置
+                    </h3>
+                    <button onclick="openHolidayModal()" class="text-primary hover:text-primary/80 text-sm">
+                        <i class="fa fa-plus"></i> 添加假期
+                    </button>
+                </div>
+                <div class="space-y-2 max-h-64 overflow-y-auto" id="holidaysList">
+                    <!-- 动态生成 -->
+                </div>
+                <p class="text-xs text-gray-500 mt-3">假期期间系统将自动暂停自动打铃功能</p>
+            </div>
+
+            <!-- 数据管理 -->
+            <div class="bg-white rounded-xl card-shadow p-6 lg:col-span-2">
+                <h3 class="text-lg font-medium text-gray-800 mb-4 flex items-center">
+                    <i class="fa fa-database text-primary mr-2"></i>
+                    数据管理
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <button onclick="exportAllData()" class="border border-gray-200 hover:border-primary hover:bg-primary/5 p-4 rounded-lg text-left transition">
+                        <i class="fa fa-download text-2xl text-gray-400 mb-2"></i>
+                        <div class="font-medium text-gray-800">导出所有数据</div>
+                        <div class="text-sm text-gray-500">备份所有配置、铃声和历史记录</div>
+                    </button>
+                    <button onclick="importAllData()" class="border border-gray-200 hover:border-primary hover:bg-primary/5 p-4 rounded-lg text-left transition">
+                        <i class="fa fa-upload text-2xl text-gray-400 mb-2"></i>
+                        <div class="font-medium text-gray-800">导入数据</div>
+                        <div class="text-sm text-gray-500">从备份文件恢复数据</div>
+                        <input type="file" id="importAllFile" class="hidden" accept=".json" onchange="handleImportAll(event)">
+                    </button>
+                    <button onclick="resetSystem()" class="border border-gray-200 hover:border-danger hover:bg-danger/5 p-4 rounded-lg text-left transition">
+                        <i class="fa fa-refresh text-2xl text-gray-400 mb-2"></i>
+                        <div class="font-medium text-gray-800">重置系统</div>
+                        <div class="text-sm text-gray-500">清空所有数据，恢复默认设置</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 添加假期模态框 -->
+    <div id="holidayModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-6 w-full max-w-md mx-4">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-medium text-gray-800">添加假期</h3>
+                <button onclick="closeHolidayModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <form id="holidayForm">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">假期名称</label>
+                        <input type="text" id="holidayName" placeholder="例如：国庆节" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary" required>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">开始日期</label>
+                            <input type="date" id="holidayStart" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">结束日期</label>
+                            <input type="date" id="holidayEnd" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-6 flex justify-end space-x-3">
+                    <button type="button" onclick="closeHolidayModal()" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition">取消</button>
+                    <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition">添加</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let settings = {};
+        let holidays = [];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSettings();
+            loadHolidays();
+            initForm();
+            checkNotificationStatus();
+        }
+
+        function loadSettings() {
+            const savedSettings = localStorage.getItem('bellSystemSettings');
+            if (savedSettings) {
+                settings = JSON.parse(savedSettings);
+            } else {
+                settings = {
+                    autoBellEnabled: true,
+                    syncTimeEnabled: false,
+                    lastSyncTime: null
+                };
+            }
+
+            // 填充表单
+            document.getElementById('settingAutoBell').checked = settings.autoBellEnabled !== false;
+            document.getElementById('settingSyncTime').checked = settings.syncTimeEnabled === true;
+            document.getElementById('lastSyncTime').textContent = settings.lastSyncTime ? new Date(settings.lastSyncTime).toLocaleString() : '从未同步';
+
+            // 监听变化
+            document.getElementById('settingAutoBell').addEventListener('change', saveSettings);
+            document.getElementById('settingSyncTime').addEventListener('change', saveSettings);
+        }
+
+        function loadHolidays() {
+            const savedHolidays = localStorage.getItem('bellSystemHolidays');
+            if (savedHolidays) {
+                holidays = JSON.parse(savedHolidays);
+            }
+
+            renderHolidays();
+        }
+
+        function renderHolidays() {
+            const container = document.getElementById('holidaysList');
+            container.innerHTML = '';
+
+            if (holidays.length === 0) {
+                container.innerHTML = '<div class="text-center text-gray-500 py-4">暂无假期，点击上方添加</div>';
+                return;
+            }
+
+            // 排序
+            holidays.sort((a, b) => a.start.localeCompare(b.start));
+
+            for (let i = 0; i < holidays.length; i++) {
+                const h = holidays[i];
+                const item = document.createElement('div');
+                item.className = 'flex items-center justify-between p-3 bg-gray-50 rounded-lg';
+                item.innerHTML = `
+                    <div>
+                        <div class="font-medium text-gray-800">${h.name}</div>
+                        <div class="text-sm text-gray-500">${h.start} 至 ${h.end}</div>
+                    </div>
+                    <button onclick="deleteHoliday(${i})" class="text-danger hover:text-danger/80">
+                        <i class="fa fa-trash"></i>
+                    </button>
+                `;
+                container.appendChild(item);
+            }
+        }
+
+        function initForm() {
+            document.getElementById('holidayForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                addHoliday();
+            });
+
+            // 导入按钮触发文件选择
+            document.querySelector('button[onclick="importAllData()"]').addEventListener('click', function() {
+                document.getElementById('importAllFile').click();
+            });
+        }
+
+        function saveSettings() {
+            settings.autoBellEnabled = document.getElementById('settingAutoBell').checked;
+            settings.syncTimeEnabled = document.getElementById('settingSyncTime').checked;
+            localStorage.setItem('bellSystemSettings', JSON.stringify(settings));
+            showStatus('设置已保存', 'success');
+        }
+
+        function checkNotificationStatus() {
+            const btn = document.getElementById('notificationBtn');
+            if (Notification.permission === 'granted') {
+                btn.textContent = '已开启';
+                btn.disabled = true;
+                btn.classList.remove('bg-gray-100', 'hover:bg-gray-200');
+                btn.classList.add('bg-green-100', 'text-green-700');
+            } else if (Notification.permission === 'denied') {
+                btn.textContent = '已拒绝';
+                btn.disabled = true;
+                btn.classList.remove('bg-gray-100', 'hover:bg-gray-200');
+                btn.classList.add('bg-red-100', 'text-red-700');
+            }
+        }
+
+        function requestNotificationPermission() {
+            Notification.requestPermission().then(permission => {
+                checkNotificationStatus();
+                if (permission === 'granted') {
+                    showStatus('通知权限已开启', 'success');
+                } else {
+                    showStatus('通知权限被拒绝', 'warning');
+                }
+            });
+        }
+
+        function syncTime() {
+            // 使用时间API同步时间
+            fetch('https://worldtimeapi.org/api/ip')
+                .then(res => res.json())
+                .then(data => {
+                    const serverTime = new Date(data.datetime);
+                    // 这里我们只是记录，实际使用时可以校准
+                    settings.lastSyncTime = serverTime.getTime();
+                    document.getElementById('lastSyncTime').textContent = serverTime.toLocaleString();
+                    saveSettings();
+                    showStatus(`时间同步成功，服务器时间: ${serverTime.toLocaleString()}`, 'success');
+                })
+                .catch(err => {
+                    console.error('同步失败:', err);
+                    showStatus('时间同步失败，请检查网络', 'danger');
+                });
+        }
+
+        function openHolidayModal() {
+            document.getElementById('holidayForm').reset();
+            document.getElementById('holidayModal').classList.remove('hidden');
+        }
+
+        function closeHolidayModal() {
+            document.getElementById('holidayModal').classList.add('hidden');
+        }
+
+        function addHoliday() {
+            const name = document.getElementById('holidayName').value;
+            const start = document.getElementById('holidayStart').value;
+            const end = document.getElementById('holidayEnd').value;
+
+            if (start > end) {
+                showStatus('结束日期不能早于开始日期', 'warning');
+                return;
+            }
+
+            holidays.push({
+                name: name,
+                start: start,
+                end: end
+            });
+
+            localStorage.setItem('bellSystemHolidays', JSON.stringify(holidays));
+            renderHolidays();
+            closeHolidayModal();
+            showStatus('假期已添加', 'success');
+        }
+
+        function deleteHoliday(index) {
+            if (confirm('确定要删除这个假期吗？')) {
+                holidays.splice(index, 1);
+                localStorage.setItem('bellSystemHolidays', JSON.stringify(holidays));
+                renderHolidays();
+                showStatus('假期已删除', 'success');
+            }
+        }
+
+        function exportAllData() {
+            const allData = {
+                config: JSON.parse(localStorage.getItem('bellSystemConfig') || '{}'),
+                sounds: JSON.parse(localStorage.getItem('bellSystemSounds') || '{}'),
+                settings: JSON.parse(localStorage.getItem('bellSystemSettings') || '{}'),
+                holidays: JSON.parse(localStorage.getItem('bellSystemHolidays') || '[]'),
+                history: JSON.parse(localStorage.getItem('bellSystemHistory') || '[]'),
+                exportTime: new Date().toISOString()
+            };
+
+            const dataStr = JSON.stringify(allData, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            const url = URL.createObjectURL(dataBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `bell_system_full_backup_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showStatus('所有数据已导出备份', 'success');
+        }
+
+        function importAllData() {
+            // 由文件输入触发
+        }
+
+        function handleImportAll(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!confirm('导入将覆盖当前所有数据，确定继续吗？')) {
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data.config) localStorage.setItem('bellSystemConfig', JSON.stringify(data.config));
+                    if (data.sounds) localStorage.setItem('bellSystemSounds', JSON.stringify(data.sounds));
+                    if (data.settings) localStorage.setItem('bellSystemSettings', JSON.stringify(data.settings));
+                    if (data.holidays) localStorage.setItem('bellSystemHolidays', JSON.stringify(data.holidays));
+                    if (data.history) localStorage.setItem('bellSystemHistory', JSON.stringify(data.history));
+                    
+                    loadSettings();
+                    loadHolidays();
+                    showStatus('数据导入成功，页面刷新后生效', 'success');
+                } catch (err) {
+                    showStatus('导入失败：' + err.message, 'danger');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function resetSystem() {
+            if (confirm('确定要重置系统吗？所有数据将被清空，无法恢复！')) {
+                if (confirm('再次确认：这将删除所有配置、铃声和历史记录，确定要重置吗？')) {
+                    localStorage.removeItem('bellSystemConfig');
+                    localStorage.removeItem('bellSystemSounds');
+                    localStorage.removeItem('bellSystemSettings');
+                    localStorage.removeItem('bellSystemHolidays');
+                    localStorage.removeItem('bellSystemHistory');
+                    localStorage.removeItem('lastBellCheck');
+                    
+                    showStatus('系统已重置，即将刷新页面...', 'success');
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 1500);
+                }
+            }
+        }
+
+        function showStatus(text, type) {
+            const alert = document.getElementById('statusAlert');
+            const textEl = document.getElementById('statusText');
+            const icon = document.getElementById('statusIcon');
+            
+            textEl.textContent = text;
+            alert.classList.remove('hidden', 'bg-blue-50', 'border-blue-200', 'text-blue-700', 
+                                            'bg-green-50', 'border-green-200', 'text-green-700',
+                                            'bg-yellow-50', 'border-yellow-200', 'text-yellow-700',
+                                            'bg-red-50', 'border-red-200', 'text-red-700');
+            
+            let iconClass = 'fa-info-circle';
+            if (type === 'info') {
+                alert.classList.add('bg-blue-50', 'border-blue-200');
+                textEl.classList.add('text-blue-700');
+            } else if (type === 'success') {
+                alert.classList.add('bg-green-50', 'border-green-200');
+                textEl.classList.add('text-green-700');
+                iconClass = 'fa-check-circle';
+            } else if (type === 'warning') {
+                alert.classList.add('bg-yellow-50', 'border-yellow-200');
+                textEl.classList.add('text-yellow-700');
+                iconClass = 'fa-exclamation-circle';
+            } else if (type === 'danger') {
+                alert.classList.add('bg-red-50', 'border-red-200');
+                textEl.classList.add('text-red-700');
+                iconClass = 'fa-exclamation-triangle';
+            }
+            icon.className = `fa ${iconClass}`;
+            
+            setTimeout(() => {
+                alert.classList.add('hidden');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

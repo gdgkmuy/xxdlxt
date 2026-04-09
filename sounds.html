@@ -1,0 +1,357 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学校智能打铃系统 - 铃声管理</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36D399',
+                        warning: '#FBBD23',
+                        danger: '#F87272',
+                        neutral: '#64748B'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-shadow {
+                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fa fa-bell text-primary text-2xl mr-2"></i>
+                    <span class="font-bold text-xl text-gray-800">智能打铃系统</span>
+                </div>
+                <div class="flex items-center space-x-1">
+                    <a href="index.html" class="px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-primary hover:bg-gray-100 transition">首页</a>
+                    <a href="schedule.html" class="px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-primary hover:bg-gray-100 transition">作息管理</a>
+                    <a href="sounds.html" class="px-3 py-2 rounded-md text-sm font-medium text-primary border-b-2 border-primary">铃声管理</a>
+                    <a href="settings.html" class="px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-primary hover:bg-gray-100 transition">系统设置</a>
+                    <a href="history.html" class="px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-primary hover:bg-gray-100 transition">历史记录</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- 状态提示 -->
+        <div id="statusAlert" class="hidden mb-4 p-4 rounded-lg">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <i class="fa fa-info-circle" id="statusIcon"></i>
+                </div>
+                <div class="ml-3">
+                    <p class="text-sm" id="statusText"></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl card-shadow p-6">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-lg font-medium text-gray-800 flex items-center">
+                    <i class="fa fa-music text-primary mr-2"></i>
+                    铃声库管理
+                </h3>
+                <button onclick="openAddModal()" class="bg-primary hover:bg-primary/90 text-white px-4 py-2 rounded-lg transition flex items-center">
+                    <i class="fa fa-plus mr-2"></i>
+                    添加新铃声
+                </button>
+            </div>
+
+            <!-- 铃声列表 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="soundsList">
+                <!-- 动态生成 -->
+            </div>
+        </div>
+    </main>
+
+    <!-- 添加铃声模态框 -->
+    <div id="addModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-6 w-full max-w-md mx-4">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-medium text-gray-800">添加新铃声</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fa fa-times"></i>
+                </button>
+            </div>
+            <form id="addForm">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">铃声名称</label>
+                        <input type="text" id="inputName" placeholder="例如：预备铃" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">标识键</label>
+                        <input type="text" id="inputKey" placeholder="例如：prepare_bell" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary" required>
+                        <p class="text-xs text-gray-500 mt-1">用于内部标识，请勿使用中文和特殊字符</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">音频链接</label>
+                        <input type="url" id="inputUrl" placeholder="https://example.com/bell.mp3" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary">
+                    </div>
+                    <div class="text-center text-gray-500 text-sm">或者</div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">上传本地音频</label>
+                        <input type="file" id="inputFile" accept="audio/*" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                        <p class="text-xs text-gray-500 mt-1">支持MP3、WAV等格式，建议文件大小不超过5MB</p>
+                    </div>
+                </div>
+                <div class="mt-6 flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition">取消</button>
+                    <button type="submit" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition">添加</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 音频播放器 -->
+    <audio id="audioPlayer" preload="auto"></audio>
+
+    <script>
+        let sounds = {};
+        let currentPlaying = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSounds();
+            initForm();
+        });
+
+        function loadSounds() {
+            const savedSounds = localStorage.getItem('bellSystemSounds');
+            if (savedSounds) {
+                sounds = JSON.parse(savedSounds);
+            } else {
+                // 默认铃声
+                sounds = {
+                    class_start: {
+                        name: '上课铃',
+                        url: 'https://www.soundjay.com/school/sounds/school-bell-1.mp3'
+                    },
+                    class_end: {
+                        name: '下课铃',
+                        url: 'https://www.soundjay.com/school/sounds/school-bell-2.mp3'
+                    },
+                    eye_care: {
+                        name: '眼保健操',
+                        url: 'https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3'
+                    },
+                    exercise: {
+                        name: '课间操',
+                        url: 'https://www.soundjay.com/misc/sounds/bell-ringing-04.mp3'
+                    },
+                    flag: {
+                        name: '升旗',
+                        url: 'https://www.soundjay.com/misc/sounds/bell-ringing-03.mp3'
+                    },
+                    warning: {
+                        name: '提醒铃',
+                        url: 'https://www.soundjay.com/button/sounds/button-09.mp3'
+                    },
+                    emergency: {
+                        name: '应急广播',
+                        url: 'https://www.soundjay.com/alert/sounds/alert-01.mp3'
+                    }
+                };
+                saveSounds();
+            }
+
+            renderSoundsList();
+        }
+
+        function renderSoundsList() {
+            const container = document.getElementById('soundsList');
+            container.innerHTML = '';
+
+            for (let key in sounds) {
+                const sound = sounds[key];
+                const isDefault = ['class_start', 'class_end', 'eye_care', 'exercise', 'flag', 'warning', 'emergency'].includes(key);
+
+                const card = document.createElement('div');
+                card.className = 'border border-gray-200 rounded-lg p-4 hover:shadow-md transition';
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center">
+                            <i class="fa fa-music text-primary mr-2"></i>
+                            <h4 class="font-medium text-gray-800">${sound.name}</h4>
+                        </div>
+                        ${isDefault ? '<span class="text-xs bg-gray-100 text-gray-600 px-2 py-1 rounded">默认</span>' : ''}
+                    </div>
+                    <p class="text-xs text-gray-500 mb-3 truncate" title="${sound.url}">${sound.url}</p>
+                    <div class="flex space-x-2">
+                        <button onclick="previewSound('${key}')" class="flex-1 bg-secondary/10 hover:bg-secondary/20 text-secondary py-2 rounded-lg text-sm transition">
+                            <i class="fa fa-play mr-1"></i> 预览
+                        </button>
+                        ${!isDefault ? `
+                        <button onclick="deleteSound('${key}')" class="flex-1 bg-danger/10 hover:bg-danger/20 text-danger py-2 rounded-lg text-sm transition">
+                            <i class="fa fa-trash mr-1"></i> 删除
+                        </button>
+                        ` : ''}
+                    </div>
+                `;
+                container.appendChild(card);
+            }
+        }
+
+        function initForm() {
+            document.getElementById('addForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                addSound();
+            });
+        }
+
+        function openAddModal() {
+            document.getElementById('addForm').reset();
+            document.getElementById('addModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('addModal').classList.add('hidden');
+        }
+
+        function addSound() {
+            const name = document.getElementById('inputName').value;
+            const key = document.getElementById('inputKey').value.toLowerCase().replace(/[^a-z0-9_]/g, '_');
+            const url = document.getElementById('inputUrl').value;
+            const file = document.getElementById('inputFile').files[0];
+
+            if (sounds[key]) {
+                showStatus('标识键已存在，请使用其他键名', 'warning');
+                return;
+            }
+
+            if (file) {
+                // 处理上传的文件
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    sounds[key] = {
+                        name: name,
+                        url: e.target.result
+                    };
+                    saveSounds();
+                    renderSoundsList();
+                    closeModal();
+                    showStatus('铃声添加成功', 'success');
+                };
+                reader.onerror = function() {
+                    showStatus('文件读取失败', 'danger');
+                };
+                reader.readAsDataURL(file);
+            } else if (url) {
+                // 处理链接
+                sounds[key] = {
+                    name: name,
+                    url: url
+                };
+                saveSounds();
+                renderSoundsList();
+                closeModal();
+                showStatus('铃声添加成功', 'success');
+            } else {
+                showStatus('请输入音频链接或上传本地文件', 'warning');
+            }
+        }
+
+        function deleteSound(key) {
+            if (confirm('确定要删除这个铃声吗？删除后无法恢复！')) {
+                delete sounds[key];
+                saveSounds();
+                renderSoundsList();
+                showStatus('铃声已删除', 'success');
+            }
+        }
+
+        function previewSound(key) {
+            const sound = sounds[key];
+            if (!sound) return;
+
+            const audio = document.getElementById('audioPlayer');
+            
+            // 如果正在播放，停止
+            if (currentPlaying === key) {
+                audio.pause();
+                currentPlaying = null;
+                showStatus('已停止播放', 'info');
+                return;
+            }
+
+            // 播放新的
+            audio.src = sound.url;
+            audio.play().then(() => {
+                currentPlaying = key;
+                showStatus(`正在播放: ${sound.name}`, 'info');
+            }).catch(e => {
+                console.error('播放失败:', e);
+                showStatus('播放失败，请检查音频链接', 'danger');
+            });
+
+            // 播放结束重置
+            audio.onended = function() {
+                currentPlaying = null;
+            };
+        }
+
+        function saveSounds() {
+            localStorage.setItem('bellSystemSounds', JSON.stringify(sounds));
+        }
+
+        function showStatus(text, type) {
+            const alert = document.getElementById('statusAlert');
+            const textEl = document.getElementById('statusText');
+            const icon = document.getElementById('statusIcon');
+            
+            textEl.textContent = text;
+            alert.classList.remove('hidden', 'bg-blue-50', 'border-blue-200', 'text-blue-700', 
+                                            'bg-green-50', 'border-green-200', 'text-green-700',
+                                            'bg-yellow-50', 'border-yellow-200', 'text-yellow-700',
+                                            'bg-red-50', 'border-red-200', 'text-red-700');
+            
+            let iconClass = 'fa-info-circle';
+            if (type === 'info') {
+                alert.classList.add('bg-blue-50', 'border-blue-200');
+                textEl.classList.add('text-blue-700');
+            } else if (type === 'success') {
+                alert.classList.add('bg-green-50', 'border-green-200');
+                textEl.classList.add('text-green-700');
+                iconClass = 'fa-check-circle';
+            } else if (type === 'warning') {
+                alert.classList.add('bg-yellow-50', 'border-yellow-200');
+                textEl.classList.add('text-yellow-700');
+                iconClass = 'fa-exclamation-circle';
+            } else if (type === 'danger') {
+                alert.classList.add('bg-red-50', 'border-red-200');
+                textEl.classList.add('text-red-700');
+                iconClass = 'fa-exclamation-triangle';
+            }
+            icon.className = `fa ${iconClass}`;
+            
+            setTimeout(() => {
+                alert.classList.add('hidden');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

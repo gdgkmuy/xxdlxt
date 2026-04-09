@@ -1,0 +1,288 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学校智能打铃系统 - 历史记录</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36D399',
+                        warning: '#FBBD23',
+                        danger: '#F87272',
+                        neutral: '#64748B'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .card-shadow {
+                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fa fa-bell text-primary text-2xl mr-2"></i>
+                    <span class="font-bold text-xl text-gray-800">智能打铃系统</span>
+                </div>
+                <div class="flex items-center space-x-1">
+                    <a href="index.html" class="px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-primary hover:bg-gray-100 transition">首页</a>
+                    <a href="schedule.html" class="px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-primary hover:bg-gray-100 transition">作息管理</a>
+                    <a href="sounds.html" class="px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-primary hover:bg-gray-100 transition">铃声管理</a>
+                    <a href="settings.html" class="px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-primary hover:bg-gray-100 transition">系统设置</a>
+                    <a href="history.html" class="px-3 py-2 rounded-md text-sm font-medium text-primary border-b-2 border-primary">历史记录</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- 状态提示 -->
+        <div id="statusAlert" class="hidden mb-4 p-4 rounded-lg">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <i class="fa fa-info-circle" id="statusIcon"></i>
+                </div>
+                <div class="ml-3">
+                    <p class="text-sm" id="statusText"></p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl card-shadow p-6">
+            <div class="flex flex-col md:flex-row md:justify-between md:items-center mb-6 gap-4">
+                <h3 class="text-lg font-medium text-gray-800 flex items-center">
+                    <i class="fa fa-history text-primary mr-2"></i>
+                    打铃历史记录
+                </h3>
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <div class="relative">
+                        <input type="text" id="searchInput" placeholder="搜索记录..." class="pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-primary focus:border-primary w-full sm:w-64">
+                        <i class="fa fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                    </div>
+                    <button onclick="exportHistory()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg transition">
+                        <i class="fa fa-download mr-1"></i> 导出记录
+                    </button>
+                    <button onclick="clearHistory()" class="bg-danger/10 hover:bg-danger/20 text-danger px-4 py-2 rounded-lg transition">
+                        <i class="fa fa-trash mr-1"></i> 清空记录
+                    </button>
+                </div>
+            </div>
+
+            <!-- 统计信息 -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <div class="bg-blue-50 rounded-lg p-4 text-center">
+                    <div class="text-2xl font-bold text-blue-600" id="statTotal">0</div>
+                    <div class="text-sm text-blue-500">总记录数</div>
+                </div>
+                <div class="bg-green-50 rounded-lg p-4 text-center">
+                    <div class="text-2xl font-bold text-green-600" id="statAuto">0</div>
+                    <div class="text-sm text-green-500">自动打铃</div>
+                </div>
+                <div class="bg-orange-50 rounded-lg p-4 text-center">
+                    <div class="text-2xl font-bold text-orange-600" id="statManual">0</div>
+                    <div class="text-sm text-orange-500">手动触发</div>
+                </div>
+                <div class="bg-purple-50 rounded-lg p-4 text-center">
+                    <div class="text-2xl font-bold text-purple-600" id="statToday">0</div>
+                    <div class="text-sm text-purple-500">今日记录</div>
+                </div>
+            </div>
+
+            <!-- 历史列表 -->
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">时间</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">事件名称</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">类型</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200" id="historyTable">
+                        <!-- 动态生成 -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="emptyState" class="hidden text-center py-12">
+                <i class="fa fa-inbox text-4xl text-gray-300 mb-4"></i>
+                <p class="text-gray-500">暂无历史记录</p>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let history = [];
+        let filteredHistory = [];
+
+        document.addEventListener('DOMContentLoaded', function() {
+            loadHistory();
+            initSearch();
+        });
+
+        function loadHistory() {
+            const savedHistory = localStorage.getItem('bellSystemHistory');
+            if (savedHistory) {
+                history = JSON.parse(savedHistory);
+            }
+
+            filteredHistory = [...history];
+            renderStats();
+            renderTable();
+        }
+
+        function renderStats() {
+            const today = new Date().toDateString();
+            let autoCount = 0;
+            let manualCount = 0;
+            let todayCount = 0;
+
+            for (let item of history) {
+                if (item.manual) {
+                    manualCount++;
+                } else {
+                    autoCount++;
+                }
+
+                if (new Date(item.time).toDateString() === today) {
+                    todayCount++;
+                }
+            }
+
+            document.getElementById('statTotal').textContent = history.length;
+            document.getElementById('statAuto').textContent = autoCount;
+            document.getElementById('statManual').textContent = manualCount;
+            document.getElementById('statToday').textContent = todayCount;
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('historyTable');
+            const emptyState = document.getElementById('emptyState');
+
+            if (filteredHistory.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            tbody.innerHTML = '';
+
+            for (let item of filteredHistory) {
+                const time = new Date(item.time);
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${time.toLocaleString()}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${item.name}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        ${item.manual ? 
+                            '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-orange-100 text-orange-800">手动</span>' : 
+                            '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">自动</span>'
+                        }
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        function initSearch() {
+            document.getElementById('searchInput').addEventListener('input', function(e) {
+                const keyword = e.target.value.toLowerCase().trim();
+                if (!keyword) {
+                    filteredHistory = [...history];
+                } else {
+                    filteredHistory = history.filter(item => {
+                        return item.name.toLowerCase().includes(keyword) || 
+                               new Date(item.time).toLocaleString().toLowerCase().includes(keyword);
+                    });
+                }
+                renderTable();
+            });
+        }
+
+        function exportHistory() {
+            // 转成CSV格式
+            let csv = '时间,事件名称,类型\n';
+            for (let item of history) {
+                const time = new Date(item.time).toLocaleString();
+                const type = item.manual ? '手动' : '自动';
+                csv += `"${time}","${item.name}","${type}"\n`;
+            }
+
+            const dataBlob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+            const url = URL.createObjectURL(dataBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `bell_history_${new Date().toISOString().slice(0,10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showStatus('历史记录已导出为CSV文件', 'success');
+        }
+
+        function clearHistory() {
+            if (confirm('确定要清空所有历史记录吗？此操作无法恢复！')) {
+                history = [];
+                localStorage.setItem('bellSystemHistory', JSON.stringify(history));
+                loadHistory();
+                showStatus('历史记录已清空', 'success');
+            }
+        }
+
+        function showStatus(text, type) {
+            const alert = document.getElementById('statusAlert');
+            const textEl = document.getElementById('statusText');
+            const icon = document.getElementById('statusIcon');
+            
+            textEl.textContent = text;
+            alert.classList.remove('hidden', 'bg-blue-50', 'border-blue-200', 'text-blue-700', 
+                                            'bg-green-50', 'border-green-200', 'text-green-700',
+                                            'bg-yellow-50', 'border-yellow-200', 'text-yellow-700',
+                                            'bg-red-50', 'border-red-200', 'text-red-700');
+            
+            let iconClass = 'fa-info-circle';
+            if (type === 'info') {
+                alert.classList.add('bg-blue-50', 'border-blue-200');
+                textEl.classList.add('text-blue-700');
+            } else if (type === 'success') {
+                alert.classList.add('bg-green-50', 'border-green-200');
+                textEl.classList.add('text-green-700');
+                iconClass = 'fa-check-circle';
+            } else if (type === 'warning') {
+                alert.classList.add('bg-yellow-50', 'border-yellow-200');
+                textEl.classList.add('text-yellow-700');
+                iconClass = 'fa-exclamation-circle';
+            } else if (type === 'danger') {
+                alert.classList.add('bg-red-50', 'border-red-200');
+                textEl.classList.add('text-red-700');
+                iconClass = 'fa-exclamation-triangle';
+            }
+            icon.className = `fa ${iconClass}`;
+            
+            setTimeout(() => {
+                alert.classList.add('hidden');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

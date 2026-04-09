@@ -1,0 +1,641 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学校智能打铃系统 - 首页</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#36D399',
+                        warning: '#FBBD23',
+                        danger: '#F87272',
+                        neutral: '#64748B'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .clock-digit {
+                font-variant-numeric: tabular-nums;
+            }
+            .card-shadow {
+                box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- 导航栏 -->
+    <nav class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <i class="fa fa-bell text-primary text-2xl mr-2"></i>
+                    <span class="font-bold text-xl text-gray-800">智能打铃系统</span>
+                </div>
+                <div class="flex items-center space-x-1">
+                    <a href="index.html" class="px-3 py-2 rounded-md text-sm font-medium text-primary border-b-2 border-primary">首页</a>
+                    <a href="schedule.html" class="px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-primary hover:bg-gray-100 transition">作息管理</a>
+                    <a href="sounds.html" class="px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-primary hover:bg-gray-100 transition">铃声管理</a>
+                    <a href="settings.html" class="px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-primary hover:bg-gray-100 transition">系统设置</a>
+                    <a href="history.html" class="px-3 py-2 rounded-md text-sm font-medium text-gray-600 hover:text-primary hover:bg-gray-100 transition">历史记录</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- 状态提示 -->
+        <div id="statusAlert" class="hidden mb-4 p-4 rounded-lg bg-blue-50 border border-blue-200">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <i class="fa fa-info-circle text-blue-500"></i>
+                </div>
+                <div class="ml-3">
+                    <p class="text-sm text-blue-700" id="statusText">系统正在初始化...</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- 时钟卡片 -->
+            <div class="lg:col-span-2 bg-white rounded-xl card-shadow p-6">
+                <div class="text-center">
+                    <div id="currentTime" class="text-7xl font-bold text-gray-800 clock-digit mb-2">00:00:00</div>
+                    <div id="currentDate" class="text-xl text-gray-500 mb-4">2026年4月9日 星期三</div>
+                    <div class="flex justify-center items-center space-x-4">
+                        <div class="flex items-center">
+                            <span class="w-3 h-3 rounded-full bg-secondary mr-2" id="statusIndicator"></span>
+                            <span class="text-gray-600" id="systemStatus">系统已就绪</span>
+                        </div>
+                        <div class="text-gray-400">|</div>
+                        <div class="text-gray-600">
+                            当前计划: <span class="font-medium text-primary" id="currentPlan">日常作息</span>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-6">
+
+                <!-- 下一个铃声 -->
+                <div class="text-center">
+                    <h3 class="text-lg font-medium text-gray-700 mb-2">距离下一次打铃</h3>
+                    <div id="nextBellCountdown" class="text-5xl font-bold text-primary clock-digit">00:00:00</div>
+                    <div class="mt-2 text-gray-500">
+                        <span id="nextBellTime">08:00:00</span> - <span id="nextBellName">上课铃</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 快捷操作卡片 -->
+            <div class="bg-white rounded-xl card-shadow p-6">
+                <h3 class="text-lg font-medium text-gray-800 mb-4 flex items-center">
+                    <i class="fa fa-bolt text-warning mr-2"></i>
+                    快捷操作
+                </h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="manualBell('class_start')" class="bg-primary/10 hover:bg-primary/20 text-primary p-4 rounded-lg transition flex flex-col items-center">
+                        <i class="fa fa-play-circle text-2xl mb-1"></i>
+                        <span class="text-sm">上课铃</span>
+                    </button>
+                    <button onclick="manualBell('class_end')" class="bg-secondary/10 hover:bg-secondary/20 text-secondary p-4 rounded-lg transition flex flex-col items-center">
+                        <i class="fa fa-stop-circle text-2xl mb-1"></i>
+                        <span class="text-sm">下课铃</span>
+                    </button>
+                    <button onclick="manualBell('eye_care')" class="bg-purple-100 hover:bg-purple-200 text-purple-600 p-4 rounded-lg transition flex flex-col items-center">
+                        <i class="fa fa-eye text-2xl mb-1"></i>
+                        <span class="text-sm">眼保健操</span>
+                    </button>
+                    <button onclick="manualBell('exercise')" class="bg-orange-100 hover:bg-orange-200 text-orange-600 p-4 rounded-lg transition flex flex-col items-center">
+                        <i class="fa fa-heartbeat text-2xl mb-1"></i>
+                        <span class="text-sm">课间操</span>
+                    </button>
+                    <button onclick="manualBell('flag')" class="bg-red-100 hover:bg-red-200 text-red-600 p-4 rounded-lg transition flex flex-col items-center">
+                        <i class="fa fa-flag text-2xl mb-1"></i>
+                        <span class="text-sm">升旗</span>
+                    </button>
+                    <button onclick="emergencyBroadcast()" class="bg-danger/10 hover:bg-danger/20 text-danger p-4 rounded-lg transition flex flex-col items-center">
+                        <i class="fa fa-exclamation-triangle text-2xl mb-1"></i>
+                        <span class="text-sm">应急广播</span>
+                    </button>
+                </div>
+
+                <hr class="my-4">
+
+                <div class="flex items-center justify-between">
+                    <span class="text-gray-700 font-medium">自动打铃</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="autoBellToggle" class="sr-only peer" checked>
+                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- 今日作息 -->
+        <div class="mt-6 bg-white rounded-xl card-shadow p-6">
+            <h3 class="text-lg font-medium text-gray-800 mb-4 flex items-center">
+                <i class="fa fa-calendar-check-o text-primary mr-2"></i>
+                今日作息时间表
+            </h3>
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">时间</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">名称</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">铃声</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">状态</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200" id="todaySchedule">
+                        <!-- 动态生成 -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- 音频元素 -->
+    <audio id="audioPlayer" preload="auto"></audio>
+
+    <script>
+        // 全局变量
+        let worker = null;
+        let config = null;
+        let sounds = {};
+        let currentPlan = 'daily';
+        let autoBellEnabled = true;
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            initConfig();
+            initWorker();
+            initEventListeners();
+            updateClock();
+            setInterval(updateClock, 1000);
+        });
+
+        // 初始化配置
+        function initConfig() {
+            // 从本地存储加载配置
+            const savedConfig = localStorage.getItem('bellSystemConfig');
+            const savedSounds = localStorage.getItem('bellSystemSounds');
+            const savedSettings = localStorage.getItem('bellSystemSettings');
+
+            // 默认配置
+            if (!savedConfig) {
+                config = {
+                    plans: {
+                        daily: {
+                            name: '日常作息',
+                            schedule: [
+                                { time: '07:50:00', name: '预备铃', sound: 'class_start', days: [1,2,3,4,5], enabled: true },
+                                { time: '08:00:00', name: '上课铃', sound: 'class_start', days: [1,2,3,4,5], enabled: true },
+                                { time: '08:45:00', name: '下课铃', sound: 'class_end', days: [1,2,3,4,5], enabled: true },
+                                { time: '08:55:00', name: '上课铃', sound: 'class_start', days: [1,2,3,4,5], enabled: true },
+                                { time: '09:40:00', name: '下课铃', sound: 'class_end', days: [1,2,3,4,5], enabled: true },
+                                { time: '09:50:00', name: '课间操', sound: 'exercise', days: [1,2,3,4,5], enabled: true },
+                                { time: '10:10:00', name: '上课铃', sound: 'class_start', days: [1,2,3,4,5], enabled: true },
+                                { time: '10:55:00', name: '下课铃', sound: 'class_end', days: [1,2,3,4,5], enabled: true },
+                                { time: '11:05:00', name: '上课铃', sound: 'class_start', days: [1,2,3,4,5], enabled: true },
+                                { time: '11:50:00', name: '下课铃', sound: 'class_end', days: [1,2,3,4,5], enabled: true },
+                                { time: '14:20:00', name: '上课铃', sound: 'class_start', days: [1,2,3,4,5], enabled: true },
+                                { time: '15:05:00', name: '下课铃', sound: 'class_end', days: [1,2,3,4,5], enabled: true },
+                                { time: '15:15:00', name: '眼保健操', sound: 'eye_care', days: [1,2,3,4,5], enabled: true },
+                                { time: '15:30:00', name: '上课铃', sound: 'class_start', days: [1,2,3,4,5], enabled: true },
+                                { time: '16:15:00', name: '下课铃', sound: 'class_end', days: [1,2,3,4,5], enabled: true },
+                                { time: '16:25:00', name: '上课铃', sound: 'class_start', days: [1,2,3,4,5], enabled: true },
+                                { time: '17:10:00', name: '放学铃', sound: 'class_end', days: [1,2,3,4,5], enabled: true },
+                            ]
+                        },
+                        exam: {
+                            name: '考试作息',
+                            schedule: [
+                                { time: '08:30:00', name: '考前提醒', sound: 'warning', days: [1,2,3,4,5], enabled: true },
+                                { time: '09:00:00', name: '考试开始', sound: 'class_start', days: [1,2,3,4,5], enabled: true },
+                                { time: '11:30:00', name: '考试结束', sound: 'class_end', days: [1,2,3,4,5], enabled: true },
+                                { time: '14:30:00', name: '考试开始', sound: 'class_start', days: [1,2,3,4,5], enabled: true },
+                                { time: '17:00:00', name: '考试结束', sound: 'class_end', days: [1,2,3,4,5], enabled: true },
+                            ]
+                        },
+                        winter: {
+                            name: '冬季作息',
+                            schedule: []
+                        },
+                        summer: {
+                            name: '夏季作息',
+                            schedule: []
+                        }
+                    },
+                    currentPlan: 'daily'
+                };
+                saveConfig();
+            } else {
+                config = JSON.parse(savedConfig);
+            }
+
+            // 默认铃声
+            if (!savedSounds) {
+                sounds = {
+                    class_start: {
+                        name: '上课铃',
+                        url: 'https://www.soundjay.com/school/sounds/school-bell-1.mp3'
+                    },
+                    class_end: {
+                        name: '下课铃',
+                        url: 'https://www.soundjay.com/school/sounds/school-bell-2.mp3'
+                    },
+                    eye_care: {
+                        name: '眼保健操',
+                        url: 'https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3'
+                    },
+                    exercise: {
+                        name: '课间操',
+                        url: 'https://www.soundjay.com/misc/sounds/bell-ringing-04.mp3'
+                    },
+                    flag: {
+                        name: '升旗',
+                        url: 'https://www.soundjay.com/misc/sounds/bell-ringing-03.mp3'
+                    },
+                    warning: {
+                        name: '提醒铃',
+                        url: 'https://www.soundjay.com/button/sounds/button-09.mp3'
+                    },
+                    emergency: {
+                        name: '应急广播',
+                        url: 'https://www.soundjay.com/alert/sounds/alert-01.mp3'
+                    }
+                };
+                saveSounds();
+            } else {
+                sounds = JSON.parse(savedSounds);
+            }
+
+            currentPlan = config.currentPlan;
+            document.getElementById('currentPlan').textContent = config.plans[currentPlan].name;
+
+            // 加载设置
+            if (savedSettings) {
+                const settings = JSON.parse(savedSettings);
+                autoBellEnabled = settings.autoBellEnabled !== false;
+                document.getElementById('autoBellToggle').checked = autoBellEnabled;
+            }
+
+            // 加载今日作息
+            loadTodaySchedule();
+        }
+
+        // 初始化Web Worker
+        function initWorker() {
+            if (window.Worker) {
+                // 创建Worker代码
+                const workerCode = `
+                    let schedule = [];
+                    let lastCheck = 0;
+
+                    self.onmessage = function(e) {
+                        if (e.data.type === 'init') {
+                            schedule = e.data.schedule;
+                            lastCheck = Date.now();
+                            startTimer();
+                        } else if (e.data.type === 'update') {
+                            schedule = e.data.schedule;
+                        }
+                    };
+
+                    function startTimer() {
+                        setInterval(() => {
+                            const now = new Date();
+                            const timeStr = now.getHours().toString().padStart(2, '0') + ':' + 
+                                           now.getMinutes().toString().padStart(2, '0') + ':' + 
+                                           now.getSeconds().toString().padStart(2, '0');
+                            const day = now.getDay() || 7; // 转换为1-7
+
+                            // 检查是否有匹配的时间
+                            for (let item of schedule) {
+                                if (item.enabled && item.days.includes(day) && item.time === timeStr) {
+                                    // 避免重复触发
+                                    const checkKey = item.time + '-' + now.getDate();
+                                    if (lastCheck !== checkKey) {
+                                        lastCheck = checkKey;
+                                        self.postMessage({
+                                            type: 'bell',
+                                            item: item
+                                        });
+                                    }
+                                }
+                            }
+                        }, 1000);
+                    }
+                `;
+
+                const blob = new Blob([workerCode], { type: 'application/javascript' });
+                const workerUrl = URL.createObjectURL(blob);
+                worker = new Worker(workerUrl);
+
+                worker.onmessage = function(e) {
+                    if (e.data.type === 'bell' && autoBellEnabled) {
+                        // 触发打铃
+                        triggerBell(e.data.item.sound, e.data.item.name);
+                        // 记录日志
+                        addHistoryLog(e.data.item);
+                        // 更新界面
+                        loadTodaySchedule();
+                    }
+                };
+
+                // 初始化Worker
+                const planSchedule = config.plans[currentPlan].schedule;
+                worker.postMessage({
+                    type: 'init',
+                    schedule: planSchedule
+                });
+
+                showStatus('Worker初始化成功，后台定时已启动', 'info');
+            } else {
+                // 降级处理，使用主线程定时器
+                showStatus('您的浏览器不支持Web Worker，将使用普通定时器，后台可能不准确', 'warning');
+                setInterval(checkTime, 1000);
+            }
+        }
+
+        // 降级的时间检查
+        function checkTime() {
+            if (!autoBellEnabled) return;
+
+            const now = new Date();
+            const timeStr = now.getHours().toString().padStart(2, '0') + ':' + 
+                           now.getMinutes().toString().padStart(2, '0') + ':' + 
+                           now.getSeconds().toString().padStart(2, '0');
+            const day = now.getDay() || 7;
+
+            const planSchedule = config.plans[currentPlan].schedule;
+            for (let item of planSchedule) {
+                if (item.enabled && item.days.includes(day) && item.time === timeStr) {
+                    const checkKey = item.time + '-' + now.getDate();
+                    const lastCheck = localStorage.getItem('lastBellCheck');
+                    if (lastCheck !== checkKey) {
+                        localStorage.setItem('lastBellCheck', checkKey);
+                        triggerBell(item.sound, item.name);
+                        addHistoryLog(item);
+                        loadTodaySchedule();
+                    }
+                }
+            }
+        }
+
+        // 初始化事件监听
+        function initEventListeners() {
+            // 自动打铃开关
+            document.getElementById('autoBellToggle').addEventListener('change', function(e) {
+                autoBellEnabled = e.target.checked;
+                const settings = JSON.parse(localStorage.getItem('bellSystemSettings') || '{}');
+                settings.autoBellEnabled = autoBellEnabled;
+                localStorage.setItem('bellSystemSettings', JSON.stringify(settings));
+                
+                if (autoBellEnabled) {
+                    document.getElementById('statusIndicator').className = 'w-3 h-3 rounded-full bg-secondary mr-2';
+                    document.getElementById('systemStatus').textContent = '系统已就绪';
+                } else {
+                    document.getElementById('statusIndicator').className = 'w-3 h-3 rounded-full bg-gray-400 mr-2';
+                    document.getElementById('systemStatus').textContent = '自动打铃已暂停';
+                }
+            });
+        }
+
+        // 更新时钟
+        function updateClock() {
+            const now = new Date();
+            const hours = now.getHours().toString().padStart(2, '0');
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            const seconds = now.getSeconds().toString().padStart(2, '0');
+            
+            document.getElementById('currentTime').textContent = `${hours}:${minutes}:${seconds}`;
+            
+            const year = now.getFullYear();
+            const month = now.getMonth() + 1;
+            const date = now.getDate();
+            const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+            document.getElementById('currentDate').textContent = `${year}年${month}月${date}日 ${weekDays[now.getDay()]}`;
+
+            // 更新倒计时
+            updateCountdown();
+        }
+
+        // 更新下一个铃声的倒计时
+        function updateCountdown() {
+            const now = new Date();
+            const day = now.getDay() || 7;
+            const planSchedule = config.plans[currentPlan].schedule;
+            
+            // 过滤今天的、启用的时段
+            const todayItems = planSchedule.filter(item => item.enabled && item.days.includes(day));
+            
+            // 排序
+            todayItems.sort((a, b) => a.time.localeCompare(b.time));
+            
+            // 找到下一个时段
+            const currentTimeStr = now.getHours().toString().padStart(2, '0') + ':' + 
+                                  now.getMinutes().toString().padStart(2, '0') + ':' + 
+                                  now.getSeconds().toString().padStart(2, '0');
+            
+            let nextItem = null;
+            for (let item of todayItems) {
+                if (item.time > currentTimeStr) {
+                    nextItem = item;
+                    break;
+                }
+            }
+
+            if (nextItem) {
+                // 计算倒计时
+                const [h, m, s] = nextItem.time.split(':').map(Number);
+                const targetTime = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, s);
+                const diff = targetTime - now;
+                
+                const diffH = Math.floor(diff / 3600000);
+                const diffM = Math.floor((diff % 3600000) / 60000);
+                const diffS = Math.floor((diff % 60000) / 1000);
+                
+                document.getElementById('nextBellCountdown').textContent = 
+                    `${diffH.toString().padStart(2, '0')}:${diffM.toString().padStart(2, '0')}:${diffS.toString().padStart(2, '0')}`;
+                document.getElementById('nextBellTime').textContent = nextItem.time;
+                document.getElementById('nextBellName').textContent = nextItem.name;
+            } else {
+                document.getElementById('nextBellCountdown').textContent = '今日已结束';
+                document.getElementById('nextBellTime').textContent = '--:--:--';
+                document.getElementById('nextBellName').textContent = '无';
+            }
+        }
+
+        // 加载今日作息
+        function loadTodaySchedule() {
+            const now = new Date();
+            const day = now.getDay() || 7;
+            const currentTimeStr = now.getHours().toString().padStart(2, '0') + ':' + 
+                                  now.getMinutes().toString().padStart(2, '0') + ':' + 
+                                  now.getSeconds().toString().padStart(2, '0');
+            
+            const planSchedule = config.plans[currentPlan].schedule;
+            const todayItems = planSchedule.filter(item => item.enabled && item.days.includes(day));
+            todayItems.sort((a, b) => a.time.localeCompare(b.time));
+            
+            const tbody = document.getElementById('todaySchedule');
+            tbody.innerHTML = '';
+            
+            for (let item of todayItems) {
+                const sound = sounds[item.sound] || { name: '未知铃声' };
+                const isPassed = item.time < currentTimeStr;
+                
+                const tr = document.createElement('tr');
+                tr.className = isPassed ? 'bg-gray-50 opacity-60' : '';
+                tr.innerHTML = `
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${item.time}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">${item.name}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${sound.name}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        ${isPassed ? 
+                            '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">已完成</span>' : 
+                            '<span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">待执行</span>'
+                        }
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            }
+        }
+
+        // 手动打铃
+        function manualBell(soundKey) {
+            const sound = sounds[soundKey];
+            if (sound) {
+                triggerBell(soundKey, sound.name);
+                addHistoryLog({
+                    time: new Date().toLocaleTimeString(),
+                    name: `手动触发: ${sound.name}`,
+                    sound: soundKey
+                });
+                showStatus(`已手动触发: ${sound.name}`, 'success');
+            }
+        }
+
+        // 应急广播
+        function emergencyBroadcast() {
+            if (confirm('确定要触发应急广播吗？这将向全校发送紧急通知！')) {
+                triggerBell('emergency', '应急广播');
+                addHistoryLog({
+                    time: new Date().toLocaleTimeString(),
+                    name: '应急广播',
+                    sound: 'emergency'
+                });
+                showStatus('应急广播已触发！', 'danger');
+            }
+        }
+
+        // 触发铃声
+        function triggerBell(soundKey, name) {
+            const sound = sounds[soundKey];
+            if (!sound) return;
+            
+            const audio = document.getElementById('audioPlayer');
+            audio.src = sound.url;
+            audio.play().catch(e => {
+                console.error('播放失败:', e);
+                showStatus('铃声播放失败，请检查音频链接', 'danger');
+            });
+
+            // 浏览器通知
+            if (Notification.permission === 'granted') {
+                new Notification('打铃通知', {
+                    body: `${name} - ${new Date().toLocaleTimeString()}`,
+                    icon: 'https://cdn-icons-png.flaticon.com/512/1157/1157000.png'
+                });
+            }
+        }
+
+        // 添加历史日志
+        function addHistoryLog(item) {
+            const history = JSON.parse(localStorage.getItem('bellSystemHistory') || '[]');
+            history.unshift({
+                time: new Date().toISOString(),
+                name: item.name,
+                sound: item.sound,
+                manual: item.time.includes(':') && item.time.length > 8 // 手动的话时间是本地时间字符串
+            });
+            
+            // 只保留最近1000条
+            if (history.length > 1000) {
+                history.splice(1000);
+            }
+            
+            localStorage.setItem('bellSystemHistory', JSON.stringify(history));
+        }
+
+        // 显示状态提示
+        function showStatus(text, type) {
+            const alert = document.getElementById('statusAlert');
+            const textEl = document.getElementById('statusText');
+            
+            textEl.textContent = text;
+            alert.classList.remove('hidden', 'bg-blue-50', 'border-blue-200', 'text-blue-700', 
+                                            'bg-green-50', 'border-green-200', 'text-green-700',
+                                            'bg-yellow-50', 'border-yellow-200', 'text-yellow-700',
+                                            'bg-red-50', 'border-red-200', 'text-red-700');
+            
+            if (type === 'info') {
+                alert.classList.add('bg-blue-50', 'border-blue-200');
+                textEl.classList.remove('text-blue-700', 'text-green-700', 'text-yellow-700', 'text-red-700');
+                textEl.classList.add('text-blue-700');
+            } else if (type === 'success') {
+                alert.classList.add('bg-green-50', 'border-green-200');
+                textEl.classList.remove('text-blue-700', 'text-green-700', 'text-yellow-700', 'text-red-700');
+                textEl.classList.add('text-green-700');
+            } else if (type === 'warning') {
+                alert.classList.add('bg-yellow-50', 'border-yellow-200');
+                textEl.classList.remove('text-blue-700', 'text-green-700', 'text-yellow-700', 'text-red-700');
+                textEl.classList.add('text-yellow-700');
+            } else if (type === 'danger') {
+                alert.classList.add('bg-red-50', 'border-red-200');
+                textEl.classList.remove('text-blue-700', 'text-green-700', 'text-yellow-700', 'text-red-700');
+                textEl.classList.add('text-red-700');
+            }
+            
+            // 3秒后隐藏
+            setTimeout(() => {
+                alert.classList.add('hidden');
+            }, 3000);
+        }
+
+        // 保存配置
+        function saveConfig() {
+            localStorage.setItem('bellSystemConfig', JSON.stringify(config));
+        }
+
+        // 保存铃声
+        function saveSounds() {
+            localStorage.setItem('bellSystemSounds', JSON.stringify(sounds));
+        }
+
+        // 请求通知权限
+        if (Notification.permission === 'default') {
+            Notification.requestPermission();
+        }
+    </script>
+</body>
+</html>
